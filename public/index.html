@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>定期定額 vs 單筆投入回測儀表板</title>
+<meta name="description" content="輸入股票或 ETF 代號，用真實月調整收盤價比較定期定額與單筆投入的年化報酬與資產走勢。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📈</text></svg>">
+<script>try{var t=localStorage.getItem("theme");if(t&&t!=="auto")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#17202b;--mute:#667085;--line:#dfe4ec;--dca:#0b7f86;--lump:#e07a1f;--cost:#98a2b3;--up:#d92d3a;--dn:#1a8f5c;--warn:#b45309;--on:#fff;--page:var(--bg);--h1:var(--ink);--shadow:none;--font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0f141a;--card:#171f28;--ink:#e8edf3;--mute:#9aa6b5;--line:#2a3542;--dca:#3cc4cc;--lump:#f0a050;--cost:#6f7c8c;--warn:#f0a050;--on:#06222a}}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f141a;--card:#171f28;--ink:#e8edf3;--mute:#9aa6b5;--line:#2a3542;--dca:#3cc4cc;--lump:#f0a050;--cost:#6f7c8c;--warn:#f0a050;--on:#06222a}
+:root[data-theme=midnight]{color-scheme:dark;--bg:#0a1020;--card:#111b33;--ink:#e6ecff;--mute:#8fa0c8;--line:#22305a;--dca:#4cc9f0;--lump:#ffb703;--cost:#6f7fa8;--up:#ff6b7a;--dn:#3ddc97;--warn:#ffb703;--on:#04121f;--h1:#8fe3ff;--shadow:0 8px 28px rgba(0,0,0,.4);--page:radial-gradient(1100px 560px at 85% -10%,#1b2f6b 0,transparent 60%),radial-gradient(900px 500px at -10% 8%,#0e3a5c 0,transparent 55%),#0a1020}
+:root[data-theme=gold]{color-scheme:dark;--bg:#0b0b0c;--card:#151516;--ink:#f3ecd8;--mute:#a89f88;--line:#2d2b26;--dca:#e8b923;--lump:#ff7a59;--cost:#7d7664;--up:#ff6161;--dn:#4cd68f;--warn:#ffb347;--on:#1a1400;--h1:#f2c94c;--shadow:0 6px 24px rgba(0,0,0,.55);--page:radial-gradient(900px 480px at 50% -15%,#2e240a 0,transparent 62%),#0b0b0c}
+:root[data-theme=neon]{color-scheme:dark;--bg:#120b1f;--card:#1b1230;--ink:#f1e9ff;--mute:#a999c9;--line:#33244f;--dca:#b388ff;--lump:#ffcf5c;--cost:#7e6fa3;--up:#ff6b8a;--dn:#3ddc97;--warn:#ffcf5c;--on:#1b0b33;--h1:#d4b8ff;--shadow:0 8px 28px rgba(80,30,160,.28);--page:radial-gradient(1000px 520px at 15% -10%,#3a1c70 0,transparent 60%),radial-gradient(800px 480px at 100% 20%,#4a1750 0,transparent 55%),#120b1f}
+:root[data-theme=paper]{color-scheme:light;--bg:#f3ead8;--card:#fbf6ea;--ink:#3a2f22;--mute:#7a6a55;--line:#e0d3b8;--dca:#2f7d6d;--lump:#c2571a;--cost:#a89878;--up:#c8312f;--dn:#2e7d4f;--warn:#a05a00;--on:#fff;--shadow:0 2px 10px rgba(90,60,20,.08);--font:"Noto Serif TC","Source Han Serif TC","Songti TC","PMingLiU",serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--page);background-attachment:fixed;color:var(--ink);font:15px/1.7 var(--font);font-variant-numeric:tabular-nums}
+main{max-width:1060px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:26px;margin:0 0 4px;color:var(--h1)}h2{font-size:18px;margin:0 0 10px}
+.sub{color:var(--mute);margin:0 0 18px}a{color:var(--dca)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+label{display:block;font-size:13px;color:var(--mute)}
+input,select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+button{padding:8px 16px;border:0;border-radius:6px;background:var(--dca);color:var(--on);font:inherit;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--dca);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.st{color:var(--mute);font-size:13px}.warn{color:var(--warn)}
+.kpi{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:16px}
+.kpi>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;box-shadow:var(--shadow)}
+.kpi small{color:var(--mute);display:block}.kpi b{font-size:26px;line-height:1.3;display:block}.kpi span{font-size:13px;color:var(--mute)}
+.wrap{position:relative}canvas{width:100%;height:320px;display:block;touch-action:pan-y}
+#tip,#tip2{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;display:none;white-space:nowrap;line-height:1.5}
+.key{font-size:13px;color:var(--mute);margin-top:6px}.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin:0 4px 2px 10px}
+.rk{display:grid;grid-template-columns:150px 1fr 84px;gap:8px;align-items:center;padding:5px 6px;border-radius:6px;cursor:pointer;width:100%;background:none;color:var(--ink);text-align:left;border:0}
+.rk:hover{background:var(--bg)}.rk .bar{display:block;height:14px;border-radius:3px;background:var(--dca)}.rk .bar.neg{background:var(--dn)}
+.rk em{font-style:normal;text-align:right;display:block}.rk small{color:var(--mute);display:block;line-height:1.4}
+[hidden]{display:none!important}
+.tbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tb{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:13px}
+.tb i{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);flex:none}
+.tb[aria-pressed=true]{border-color:var(--dca);box-shadow:0 0 0 1px var(--dca)}
+@media(prefers-reduced-motion:no-preference){body,.card,.kpi>div,.tb{transition:background-color .25s,color .25s,border-color .25s}}
+.fx{font-family:monospace;background:var(--bg);padding:2px 6px;border-radius:4px;font-size:13px}
+@media(max-width:600px){.rk{grid-template-columns:110px 1fr 76px}h1{font-size:22px}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<main>
+<div class="tbar" role="group" aria-label="佈景主題"><span class="st">主題</span><button type="button" class="tb" data-t="auto" aria-pressed="false"><i style="background:linear-gradient(135deg,#f3f5f8 50%,#0f141a 50%)"></i>跟隨系統</button><button type="button" class="tb" data-t="light" aria-pressed="false"><i style="background:linear-gradient(135deg,#f3f5f8 50%,#0b7f86 50%)"></i>淺色</button><button type="button" class="tb" data-t="dark" aria-pressed="false"><i style="background:linear-gradient(135deg,#0f141a 50%,#3cc4cc 50%)"></i>深色</button><button type="button" class="tb" data-t="midnight" aria-pressed="false"><i style="background:linear-gradient(135deg,#0a1020 50%,#4cc9f0 50%)"></i>午夜藍</button><button type="button" class="tb" data-t="gold" aria-pressed="false"><i style="background:linear-gradient(135deg,#0b0b0c 50%,#e8b923 50%)"></i>黑金</button><button type="button" class="tb" data-t="neon" aria-pressed="false"><i style="background:linear-gradient(135deg,#120b1f 50%,#b388ff 50%)"></i>霓虹紫</button><button type="button" class="tb" data-t="paper" aria-pressed="false"><i style="background:linear-gradient(135deg,#f3ead8 50%,#2f7d6d 50%)"></i>暖紙</button></div>
+<h1>定期定額 vs 單筆投入回測儀表板</h1>
+<p class="sub">同樣的總投入金額，每月分批買進和第一天一次買進，哪個報酬比較高？輸入股票代號，看真實歷史走勢。　<a href="index.html">→ 均線策略回測與 VaR</a></p>
+
+<section class="card" aria-label="回測設定">
+<div class="grid">
+<label>股票／ETF 代號<input id="sym" list="wl" value="0050.TW" autocomplete="off" autocapitalize="characters" spellcheck="false"><datalist id="wl"></datalist></label>
+<label>回測期間<select id="yr">
+<option value="3">近 3 年</option><option value="5">近 5 年</option><option value="10" selected>近 10 年</option><option value="15">近 15 年</option><option value="20">近 20 年</option></select></label>
+<label>每月投入金額<input id="amt" type="number" min="1" step="1" inputmode="numeric" value="10000"></label>
+</div>
+<div class="row">
+<button id="go">開始回測</button>
+<button class="alt" id="dlp" disabled>下載 CSV（價格與每月資產，可在 Excel 驗算）</button>
+<button class="alt" id="share">複製分享連結</button>
+<span class="st" id="st" role="status" aria-live="polite"></span>
+</div>
+</section>
+
+<div class="kpi" id="kpi" aria-live="polite"></div>
+
+<section class="card">
+<h2>資產價值走勢（滑鼠移上去，或手指在圖上滑動，看每月數字）</h2>
+<div class="wrap"><canvas id="cv" role="img" aria-label="定期定額與單筆投入的資產價值走勢圖"></canvas><div id="tip"></div></div>
+<div class="key"><i style="background:var(--dca)"></i>定期定額<i style="background:var(--lump)"></i>單筆投入<i style="background:var(--cost);height:2px"></i>累積投入本金</div>
+</section>
+
+<section class="card" id="fcard">
+<h2>未來預測（蒙地卡羅模擬）</h2>
+<p class="st" style="margin-top:0">從現在開始，每月投入上方設定的金額（或一次投入同樣的總額），模擬 2,000 種可能的未來，看期末資產大概落在什麼範圍。這是情境模擬，不是預測股價。需先有上方的回測結果。</p>
+<div class="grid">
+<label>預測年數<select id="fy"><option value="5">未來 5 年</option><option value="10" selected>未來 10 年</option><option value="20">未來 20 年</option></select></label>
+<label>報酬假設<select id="fmode"><option value="hist">歷史重抽樣（沿用上方回測期間的月報酬）</option><option value="custom">自訂年化報酬（波動沿用歷史）</option></select></label>
+<label id="fretw" hidden>自訂預期年化報酬（%）<input id="fret" type="number" step="0.5" value="6"></label>
+</div>
+<div class="row"><button id="fgo">開始模擬</button><span class="st" id="fst" role="status" aria-live="polite"></span></div>
+<div id="fres" hidden>
+<div class="kpi" id="fkpi" style="margin-top:12px"></div>
+<div class="wrap"><canvas id="cv2" role="img" aria-label="未來資產價值模擬範圍圖"></canvas><div id="tip2"></div></div>
+<div class="key"><i style="background:var(--dca)"></i>定期定額（中位數與 10%～90% 範圍）<i style="background:var(--lump)"></i>單筆投入（同上）<i style="background:var(--cost);height:2px"></i>累積投入本金</div>
+</div>
+</section>
+
+<section class="card">
+<h2>熱門標的排行榜：定期定額年化報酬</h2>
+<p class="st" style="margin-top:0">依上方的期間與月投入金額，用同一套算法計算清單內每檔的年化報酬（小字為單筆投入的年化報酬），點一列可載入上方圖表。資料不足期間的標的會標示實際年數。</p>
+<div class="row" style="margin:0 0 8px"><button class="alt" id="rkgo">更新排行榜</button><span class="st" id="rkst" role="status"></span></div>
+<div id="rank"></div>
+</section>
+
+<section class="card">
+<h2>計算說明</h2>
+<p>資料為月調整收盤價 P<sub>t</sub>（含股息再投入），共取 m+1 個月：第 0 個月到第 m 個月。</p>
+<ol>
+<li><b>定期定額</b>：第 0 到 m−1 個月每月初投入 C，<span class="fx">持有股數 = Σ C / P<sub>t</sub></span>，期末價值 <span class="fx">FV<sub>定額</sub> = 股數 × P<sub>m</sub></span>，總投入 = C × m。</li>
+<li><b>單筆投入</b>：第 0 個月一次投入同樣的總額，<span class="fx">FV<sub>單筆</sub> = 總投入 × P<sub>m</sub> / P<sub>0</sub></span>。</li>
+<li><b>定期定額年化報酬</b>：每月現金流不同，要解月報酬率 i：<span class="fx">Σ C(1+i)<sup>m−t</sup> = FV<sub>定額</sub></span>，年化 = (1+i)<sup>12</sup> − 1（Excel 可用 IRR 再轉年化）。</li>
+<li><b>單筆年化報酬</b>：<span class="fx">(FV<sub>單筆</sub> / 總投入)<sup>12/m</sup> − 1</span>。</li>
+<li><b>滾動勝率</b>：把整段期間切成許多「每個月都換一次起點」的固定長度視窗（長度約為總期間的三分之一、取整數年，最短 1 年），每個視窗都跑一次定期定額 vs 單筆，統計定期定額期末資產較高的比例。視窗彼此重疊，所以這是歷史上「起點選擇」的敏感度，不是獨立樣本的機率。</li>
+<li><b>未來預測</b>：把「現在」當作第 0 個月，模擬 2,000 條價格路徑。「歷史重抽樣」每個月從回測期間的月報酬中隨機抽一個；「自訂年化報酬」則用你輸入的報酬當中位數成長率，月波動沿用歷史。每條路徑都用同一套規則算定期定額與單筆的資產，再統計 10%、50%、90% 分位數。模擬使用固定亂數種子，同樣設定每次結果一樣。它假設未來的報酬分布跟過去一樣、各月彼此獨立，無法反映崩盤、政策或市場結構改變，歷史上漲得多的標的重抽樣結果也會偏樂觀。</li>
+</ol>
+<p>限制：過去績效不代表未來；排行榜只是歷史統計，會隨選取期間改變，不是投資建議。未計手續費、稅、匯率，股價資料來自 Yahoo Finance 非官方介面，可能延遲或缺漏。台股標的幣別為新台幣，美股為美元。</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const WL=[['0050.TW','元大台灣50'],['006208.TW','富邦台50'],['0056.TW','元大高股息'],['00878.TW','國泰永續高股息'],['2330.TW','台積電'],['VOO','標普500 ETF'],['QQQ','那斯達克100 ETF'],['VT','全球股票 ETF'],['AAPL','蘋果'],['MSFT','微軟']];
+const SYM_RE=/^[A-Z0-9.^=\-]{1,15}$/;
+$('wl').innerHTML=WL.map(w=>`<option value="${w[0]}">${w[1]}</option>`).join('');
+
+const fm=x=>Math.round(x).toLocaleString('en-US'),pc=x=>(x*100).toFixed(2)+'%',cl=x=>x>=0?'var(--up)':'var(--dn)';
+const ym=d=>d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setSt(parts){const el=$('st');el.replaceChildren(...parts.map(([t,w])=>{const s=document.createElement('span');s.textContent=t+' ';if(w)s.className='warn';return s}))}
+
+/* ---------- 資料 ---------- */
+const cache=new Map();
+function demoData(sym){
+ let s=0;for(const ch of sym)s=s*31+ch.charCodeAt(0)|0;let a=s;
+ const r=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const d=[],p=[];let v=50;const n=new Date();
+ for(let i=240;i>=0;i--){d.push(new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth()-i,1)));p.push(v);v*=Math.exp(0.09/12-0.0003+0.05*Math.sqrt(-2*Math.log(r()||1e-9))*Math.cos(6.2832*r()))}
+ return{sym,name:'示範資料（隨機產生）',cur:'',last:p[p.length-1],lastT:null,d,p,demo:true};
+}
+async function fetchSym(sym){
+ let r,j;
+ try{r=await fetch('/api/price?s='+encodeURIComponent(sym));j=await r.json()}
+ catch(e){return demoData(sym)}                 // 沒有 /api（本機直接開檔、純靜態主機）→ 示範資料
+ if(!r.ok||j.error){
+  if(j&&j.error==='notfound')throw new Error('查無「'+sym+'」的資料，請確認代號（台股要加 .TW，例如 2330.TW）。');
+  throw new Error('股價資料來源暫時無法使用，請稍後再試。');
+ }
+ const c=j.chart&&j.chart.result&&j.chart.result[0];
+ if(!c||!c.timestamp)throw new Error('查無「'+sym+'」的資料，請確認代號（台股要加 .TW，例如 2330.TW）。');
+ const q=c.indicators.quote[0].close,a=(c.indicators.adjclose&&c.indicators.adjclose[0].adjclose)||q,d=[],p=[];
+ c.timestamp.forEach((t,i)=>{
+  const v=a[i]??q[i];if(!(v>0))return;
+  const dt=new Date(t*1000);
+  // Yahoo 月資料最後一筆常與當月重複：同一個月只留最新的一筆
+  if(d.length&&ym(d[d.length-1])===ym(dt)){d[d.length-1]=dt;p[p.length-1]=v}else{d.push(dt);p.push(v)}
+ });
+ return{sym,name:c.meta.longName||c.meta.shortName||sym,cur:c.meta.currency||'',last:c.meta.regularMarketPrice,lastT:c.meta.regularMarketTime,d,p,demo:false};
+}
+function load(sym){
+ if(!cache.has(sym)){const pr=fetchSym(sym);cache.set(sym,pr);pr.catch(()=>cache.delete(sym))}
+ return cache.get(sym);
+}
+
+/* ---------- 計算 ---------- */
+function irr(C,m,FV){let lo=-.5,hi=1;const f=i=>{let s=0;for(let t=0;t<m;t++)s+=C*Math.pow(1+i,m-t);return s-FV};for(let k=0;k<100;k++){const mid=(lo+hi)/2;f(mid)>0?hi=mid:lo=mid}return Math.pow(1+(lo+hi)/2,12)-1}
+function rolling(P,C,w){
+ let win=0,tot=0;
+ for(let s=0;s+w<P.length;s++){let sum=0;for(let t=0;t<w;t++)sum+=1/P[s+t];tot++;if(C*sum*P[s+w]>C*w*P[s+w]/P[s])win++}
+ return{w,tot,rate:tot?win/tot:null};
+}
+function sim(D,years,C){
+ const m=Math.min(years*12,D.p.length-1),P=D.p.slice(-(m+1)),dt=D.d.slice(-(m+1));
+ let sh=0;const dca=[],lump=[],cost=[],inv=C*m,ls=inv/P[0];
+ P.forEach((p,t)=>{if(t<m)sh+=C/p;dca.push(sh*p);lump.push(ls*p);cost.push(C*Math.min(t+1,m))});
+ const FVd=dca[m],FVl=lump[m];
+ return{m,P,dt,dca,lump,cost,inv,FVd,FVl,irrD:irr(C,m,FVd),annL:Math.pow(FVl/inv,12/m)-1,
+  roll:rolling(P,C,Math.max(12,Math.round(m/36)*12))};
+}
+
+/* ---------- 畫面 ---------- */
+let S=null,CUR=null,hov=null,raf=0,seq=0,rseq=0;
+function kpi(D,r){
+ const w=r.FVd>r.FVl,when=D.lastT?new Date(D.lastT*1000).toLocaleString('zh-TW'):'—';
+ const rl=r.roll,rr=rl.tot>=12?pc(rl.rate):'—';
+ $('kpi').innerHTML=
+ `<div><small>${esc(D.name)}（${esc(D.sym)}）最新價</small><b>${D.last?D.last.toFixed(2):'—'}</b><span>${esc(D.cur)} ${when}</span></div>`+
+ `<div><small>定期定額年化報酬</small><b style="color:${cl(r.irrD)}">${pc(r.irrD)}</b><span>期末 ${fm(r.FVd)}，投入 ${fm(r.inv)}</span></div>`+
+ `<div><small>單筆投入年化報酬</small><b style="color:${cl(r.annL)}">${pc(r.annL)}</b><span>期末 ${fm(r.FVl)}，同樣投入 ${fm(r.inv)}</span></div>`+
+ `<div><small>這段期間誰贏？</small><b>${w?'定期定額':'單筆投入'}</b><span>期末價值差 ${fm(Math.abs(r.FVd-r.FVl))}（${r.m} 個月）</span></div>`+
+ `<div><small>滾動 ${rl.w/12} 年視窗：定期定額勝率</small><b>${rr}</b><span>${rl.tot>=12?`共 ${rl.tot} 個起點（視窗彼此重疊）`:'資料太短，無法統計'}</span></div>`;
+ $('cv').setAttribute('aria-label',`${D.name} 近 ${r.m} 個月：定期定額期末 ${fm(r.FVd)}，單筆投入期末 ${fm(r.FVl)}，累積本金 ${fm(r.inv)}`);
+}
+function clearAll(){S=null;CUR=null;F=null;$('fres').hidden=true;$('kpi').innerHTML='';$('dlp').disabled=true;const cv=$('cv');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);$('tip').style.display='none'}
+function redraw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)}
+function draw(){
+ if(!S)return;
+ const cv=$('cv'),dpr=devicePixelRatio||1,w=cv.clientWidth,ht=cv.clientHeight;
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(ht*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(ht*dpr)}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,ht);
+ const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+ const ser=[[S.dca,'--dca',2.2],[S.lump,'--lump',2.2],[S.cost,'--cost',1.2]],n=S.P.length,L=58,B=20;
+ const hi=Math.max(...S.dca,...S.lump,...S.cost)*1.05,X=i=>L+i/(n-1)*(w-L-8),Y=v=>ht-B-v/hi*(ht-B-8);
+ g.lineWidth=1;g.strokeStyle=col('--line');g.fillStyle=col('--mute');g.font='11px sans-serif';g.textAlign='left';
+ for(let k=0;k<=4;k++){const v=hi*k/4,y=Y(v);g.beginPath();g.moveTo(L,y);g.lineTo(w,y);g.stroke();g.fillText(v>=1e6?(v/1e6).toFixed(1)+'M':fm(v),2,y+4)}
+ // x 軸：每隔幾年標一次年份
+ const yrs=S.m/12,step=Math.max(1,Math.ceil(yrs/6));g.textAlign='center';
+ S.dt.forEach((d,i)=>{if(d.getUTCMonth()===0&&d.getUTCFullYear()%step===0&&i>0&&i<n-3)g.fillText(d.getUTCFullYear(),X(i),ht-4)});
+ g.textAlign='left';g.fillText(ym(S.dt[0]),L,ht-4);g.textAlign='right';g.fillText(ym(S.dt[n-1]),w-4,ht-4);
+ ser.forEach(([a,c,lw])=>{g.strokeStyle=col(c);g.lineWidth=lw;g.beginPath();a.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.stroke()});
+ const tip=$('tip'),h=hov;
+ if(h==null){tip.style.display='none';return}
+ g.strokeStyle=col('--mute');g.lineWidth=1;g.beginPath();g.moveTo(X(h),4);g.lineTo(X(h),ht-B);g.stroke();
+ ser.forEach(([a,c])=>{g.fillStyle=col(c);g.beginPath();g.arc(X(h),Y(a[h]),4,0,7);g.fill()});
+ tip.innerHTML=`${ym(S.dt[h])}<br>定期定額 ${fm(S.dca[h])}<br>單筆投入 ${fm(S.lump[h])}<br>累積本金 ${fm(S.cost[h])}`;
+ tip.style.display='block';tip.style.left=Math.max(0,Math.min(X(h)+12,w-150))+'px';tip.style.top='8px';
+}
+function idxFrom(e){const rc=$('cv').getBoundingClientRect(),n=S.P.length;return Math.max(0,Math.min(n-1,Math.round((e.clientX-rc.left-58)/(rc.width-66)*(n-1))))}
+$('cv').addEventListener('pointermove',e=>{if(!S)return;hov=idxFrom(e);redraw()});
+$('cv').addEventListener('pointerleave',()=>{hov=null;redraw()});
+new ResizeObserver(redraw).observe($('cv'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+
+/* ---------- 未來預測 ---------- */
+let F=null,hov2=null,raf2=0;
+const pct0=x=>(x*100).toFixed(0)+'%';
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function forecast(){
+ const fst=$('fst');
+ if(!S){fst.textContent='請先完成上方回測。';return}
+ const C=+$('amt').value,H=+$('fy').value,n=H*12,N=2000,mode=$('fmode').value,ca=+$('fret').value/100;
+ if(mode==='custom'&&!(ca>-0.9&&ca<2)){fst.textContent='自訂年化報酬請輸入 -90% 到 200% 之間。';return}
+ const lr=[];for(let i=0;i<S.P.length-1;i++)lr.push(Math.log(S.P[i+1]/S.P[i]));
+ const mu=lr.reduce((a,b)=>a+b,0)/lr.length,sd=Math.sqrt(lr.reduce((a,b)=>a+(b-mu)**2,0)/(lr.length-1));
+ const rnd=mulberry(20261208),gauss=()=>Math.sqrt(-2*Math.log(rnd()||1e-12))*Math.cos(2*Math.PI*rnd());
+ const mc=Math.log(1+ca)/12,inv=C*n;
+ const dca=Array.from({length:n+1},()=>new Float64Array(N)),lump=Array.from({length:n+1},()=>new Float64Array(N));
+ for(let j=0;j<N;j++){
+  let p=1,sh=0;
+  for(let t=0;t<=n;t++){
+   if(t>0)p*=Math.exp(mode==='hist'?lr[Math.floor(rnd()*lr.length)]:mc+sd*gauss());
+   if(t<n)sh+=C/p;
+   dca[t][j]=sh*p;lump[t][j]=inv*p;
+  }
+ }
+ let win=0,lD=0,lL=0;
+ for(let j=0;j<N;j++){if(dca[n][j]>lump[n][j])win++;if(dca[n][j]<inv)lD++;if(lump[n][j]<inv)lL++}
+ // 每個月份各自排序一次，再取分位數
+ dca.forEach(v=>v.sort());lump.forEach(v=>v.sort());
+ const pick=(a,k)=>a.map(v=>v[Math.floor(k*(N-1))]);
+ F={n,H,C,inv,dca:[.1,.5,.9].map(k=>pick(dca,k)),lump:[.1,.5,.9].map(k=>pick(lump,k)),
+    cost:Array.from({length:n+1},(_,t)=>C*Math.min(t+1,n)),win:win/N,lD:lD/N,lL:lL/N};
+ const d=F.dca,l=F.lump;
+ $('fkpi').innerHTML=
+  `<div><small>定期定額・期末中位數</small><b>${fm(d[1][n])}</b><span>80% 的情境落在 ${fm(d[0][n])} ～ ${fm(d[2][n])}</span></div>`+
+  `<div><small>單筆投入・期末中位數</small><b>${fm(l[1][n])}</b><span>80% 的情境落在 ${fm(l[0][n])} ～ ${fm(l[2][n])}</span></div>`+
+  `<div><small>定期定額期末較高的機率</small><b>${pct0(F.win)}</b><span>${N.toLocaleString('en-US')} 次模擬中的比例</span></div>`+
+  `<div><small>期末低於總投入的機率</small><b>${pct0(F.lD)} / ${pct0(F.lL)}</b><span>定期定額 / 單筆投入，總投入 ${fm(inv)}</span></div>`;
+ $('cv2').setAttribute('aria-label',`未來 ${H} 年模擬：定期定額期末中位數 ${fm(d[1][n])}，單筆投入期末中位數 ${fm(l[1][n])}，總投入 ${fm(inv)}`);
+ $('fres').hidden=false;hov2=null;redraw2();
+ const am=Math.exp(12*mu)-1,vol=sd*Math.sqrt(12);
+ fst.textContent=`回測期間歷史：年化報酬 ${pc(am)}、年化波動 ${pc(vol)}。`+(mode==='custom'?`本次假設年化報酬 ${pc(ca)}。`:'本次沿用歷史月報酬重抽樣。');
+}
+function redraw2(){cancelAnimationFrame(raf2);raf2=requestAnimationFrame(draw2)}
+function draw2(){
+ if(!F)return;
+ const cv=$('cv2'),dpr=devicePixelRatio||1,w=cv.clientWidth,ht=cv.clientHeight;
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(ht*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(ht*dpr)}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,ht);
+ const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+ const n=F.n,L=58,B=20,hi=Math.max(...F.dca[2],...F.lump[2],...F.cost)*1.05,X=i=>L+i/n*(w-L-8),Y=v=>ht-B-v/hi*(ht-B-8);
+ g.lineWidth=1;g.strokeStyle=col('--line');g.fillStyle=col('--mute');g.font='11px sans-serif';g.textAlign='left';
+ for(let k=0;k<=4;k++){const v=hi*k/4,y=Y(v);g.beginPath();g.moveTo(L,y);g.lineTo(w,y);g.stroke();g.fillText(v>=1e6?(v/1e6).toFixed(1)+'M':fm(v),2,y+4)}
+ const step=Math.max(1,Math.ceil(F.H/5));g.textAlign='center';
+ for(let k=step;k<F.H;k+=step)g.fillText('+'+k+'年',X(k*12),ht-4);
+ g.textAlign='left';g.fillText('現在',L,ht-4);g.textAlign='right';g.fillText('+'+F.H+'年',w-4,ht-4);
+ const band=(a,c)=>{g.globalAlpha=.18;g.fillStyle=col(c);g.beginPath();a[2].forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));for(let i=n;i>=0;i--)g.lineTo(X(i),Y(a[0][i]));g.closePath();g.fill();g.globalAlpha=1};
+ band(F.lump,'--lump');band(F.dca,'--dca');
+ [[F.lump[1],'--lump',2.2],[F.dca[1],'--dca',2.2],[F.cost,'--cost',1.2]].forEach(([a,c,lw])=>{g.strokeStyle=col(c);g.lineWidth=lw;g.beginPath();a.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.stroke()});
+ const tip=$('tip2'),h=hov2;
+ if(h==null){tip.style.display='none';return}
+ g.strokeStyle=col('--mute');g.lineWidth=1;g.beginPath();g.moveTo(X(h),4);g.lineTo(X(h),ht-B);g.stroke();
+ [[F.dca[1],'--dca'],[F.lump[1],'--lump']].forEach(([a,c])=>{g.fillStyle=col(c);g.beginPath();g.arc(X(h),Y(a[h]),4,0,7);g.fill()});
+ const r=a=>`${fm(a[1][h])}（${fm(a[0][h])}～${fm(a[2][h])}）`;
+ tip.innerHTML=`第 ${h} 個月（+${(h/12).toFixed(1)} 年）<br>定期定額 ${r(F.dca)}<br>單筆投入 ${r(F.lump)}<br>累積本金 ${fm(F.cost[h])}`;
+ tip.style.display='block';tip.style.left=Math.max(0,Math.min(X(h)+12,w-300))+'px';tip.style.top='8px';
+}
+$('cv2').addEventListener('pointermove',e=>{if(!F)return;const rc=$('cv2').getBoundingClientRect();hov2=Math.max(0,Math.min(F.n,Math.round((e.clientX-rc.left-58)/(rc.width-66)*F.n)));redraw2()});
+$('cv2').addEventListener('pointerleave',()=>{hov2=null;redraw2()});
+new ResizeObserver(redraw2).observe($('cv2'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw2);
+$('fgo').onclick=forecast;
+$('fmode').onchange=()=>{$('fretw').hidden=$('fmode').value!=='custom';if(F)forecast()};
+$('fy').onchange=()=>{if(S)forecast()};
+$('fret').onchange=()=>{if(F)forecast()};
+
+/* ---------- 主流程 ---------- */
+async function run(){
+ const sym=$('sym').value.trim().toUpperCase(),C=+$('amt').value,y=+$('yr').value;
+ if(!SYM_RE.test(sym)||!(C>0)){setSt([['請輸入正確的股票代號與大於 0 的月投入金額。',1]]);return}
+ const my=++seq;$('go').disabled=true;setSt([['載入資料中…']]);
+ try{
+  const D=await load(sym);if(my!==seq)return;
+  const r=sim(D,y,C);
+  if(r.m<12){clearAll();setSt([['這檔的歷史資料不到 1 年，無法比較。',1]]);return}
+  S=r;CUR=D;hov=null;kpi(D,r);$('dlp').disabled=false;redraw();if(F)forecast();
+  try{history.replaceState(null,'','?'+new URLSearchParams({s:sym,y,c:C}))}catch(e){}
+  setSt([...(D.demo?[['目前是示範資料：需部署到 Cloudflare（含 /api/price）才會抓到真實股價。',1]]:[]),
+         ...(r.m<y*12?[[`此標的只有 ${(r.m/12).toFixed(1)} 年資料。`,1]]:[]),
+         ['資料：Yahoo Finance，月調整收盤價']]);
+ }catch(e){if(my===seq){clearAll();setSt([[e.message,1]])}}
+ finally{if(my===seq)$('go').disabled=false}
+}
+async function rank(){
+ const y=+$('yr').value,C=+$('amt').value,my=++rseq;
+ if(!(C>0))return;
+ $('rkst').textContent='計算中…';
+ const rs=await Promise.allSettled(WL.map(async w=>{const D=await load(w[0]);return{w,D,r:sim(D,y,C)}}));
+ if(my!==rseq)return;
+ const ok=rs.filter(x=>x.status==='fulfilled'&&x.value.r.m>=12).map(x=>x.value).sort((a,b)=>b.r.irrD-a.r.irrD);
+ const mx=Math.max(...ok.map(o=>Math.abs(o.r.irrD)),.01);
+ $('rank').innerHTML=ok.map(o=>`<button class="rk" data-s="${o.w[0]}"><span>${o.w[1]}<small>${o.w[0]}${o.r.m<y*12?'・僅 '+(o.r.m/12).toFixed(1)+' 年':''}</small></span><span><span class="bar${o.r.irrD<0?' neg':''}" style="width:${Math.abs(o.r.irrD)/mx*100}%"></span></span><em style="color:${cl(o.r.irrD)}">${pc(o.r.irrD)}<small>單筆 ${pc(o.r.annL)}</small></em></button>`).join('')||'沒有可用資料。';
+ const failed=rs.length-ok.length;
+ $('rkst').textContent=(ok.some(o=>o.D.demo)?'排行榜目前是示範資料。':'')+(failed?`有 ${failed} 檔無法取得資料，已略過。`:'');
+}
+const runAll=()=>run().then(rank);
+
+$('dlp').onclick=()=>{
+ if(!S)return;
+ const rows=['month,price,dca_value,lump_value,cumulative_cost'];
+ S.dt.forEach((d,i)=>rows.push([ym(d),S.P[i].toFixed(6),S.dca[i].toFixed(2),S.lump[i].toFixed(2),S.cost[i]].join(',')));
+ const url=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv'}));
+ const a=document.createElement('a');a.href=url;a.download=CUR.sym+'_dca_backtest.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('share').onclick=async()=>{
+ try{await navigator.clipboard.writeText(location.href);setSt([['已複製連結。']])}
+ catch(e){setSt([['無法自動複製，請直接複製網址列。',1]])}
+};
+$('go').onclick=runAll;$('rkgo').onclick=rank;
+$('sym').addEventListener('keydown',e=>{if(e.key==='Enter')runAll()});
+$('rank').onclick=e=>{const b=e.target.closest('.rk');if(b){$('sym').value=b.dataset.s;run();scrollTo({top:0})}};
+$('yr').onchange=runAll;$('amt').onchange=runAll;
+
+// 從網址還原設定（?s=VOO&y=5&c=5000）
+(()=>{const p=new URLSearchParams(location.search),s=(p.get('s')||'').toUpperCase(),y=p.get('y'),c=+p.get('c');
+ if(SYM_RE.test(s))$('sym').value=s;
+ if([...$('yr').options].some(o=>o.value===y))$('yr').value=y;
+ if(c>0)$('amt').value=c})();
+
+/* ---------- 佈景主題 ---------- */
+function setTheme(t,save){
+ const root=document.documentElement;
+ if(t==='auto')root.removeAttribute('data-theme');else root.setAttribute('data-theme',t);
+ document.querySelectorAll('.tb').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)));
+ if(save){try{localStorage.setItem('theme',t)}catch(e){}}
+ redraw();redraw2();
+}
+document.querySelector('.tbar').addEventListener('click',e=>{const b=e.target.closest('.tb');if(b)setTheme(b.dataset.t,true)});
+setTheme(document.documentElement.getAttribute('data-theme')||'auto',false);
+runAll();
+</script>
+</body>
+</html>

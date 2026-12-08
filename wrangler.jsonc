@@ -1,0 +1,10 @@
+{
+  // name 要和 Cloudflare 專案（Worker）名稱一樣；不一樣就改成專案實際名稱
+  "name": "dca-dashboard",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  }
+}
