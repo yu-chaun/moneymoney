@@ -10,15 +10,18 @@
 - 熱門標的排行榜：同一期間與金額下各標的的定期定額年化報酬
 - 下載 CSV（價格與每月資產），可在 Excel 驗算
 - 分享連結（設定會寫進網址參數）、多種佈景主題
+- 均線交叉策略回測頁（`ma.html`）：黃金交叉買進、死亡交叉賣出，與買進持有比較年化報酬、最大回撤與夏普值，附交易紀錄與 CSV 下載
+- VaR 風險值（在 `ma.html` 下方）：歷史法、參數法與期望損失 ES，可選信心水準（95%/99%）與持有期間
 
 ## 專案結構
 
 ```
 .
 ├── wrangler.jsonc     # Cloudflare 設定（name 要和 Worker 專案名稱一致）
-├── worker.js          # /api/price：代理 Yahoo Finance 並快取
+├── worker.js          # /api/price：代理 Yahoo Finance 並快取（預設月資料，&i=1d 為日資料）
 └── public/
-    ├── index.html     # 儀表板頁面（HTML/CSS/JS 單檔）
+    ├── index.html     # 定期定額 vs 單筆投入儀表板（HTML/CSS/JS 單檔）
+    ├── ma.html        # 均線交叉策略回測與 VaR
     └── _headers       # 安全標頭
 ```
 
