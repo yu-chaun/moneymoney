@@ -16,7 +16,9 @@ async function price(request, ctx) {
   const hit = await cache.match(key);
   if (hit) return hit;
 
-  const api = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=max&interval=${interval}&includeAdjustedClose=true`;
+  // Yahoo 在 range=max 時會強制回月資料，所以日資料要用 range=20y
+  const range = interval === '1d' ? '20y' : 'max';
+  const api = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${interval}&includeAdjustedClose=true`;
   let up;
   try {
     up = await fetch(api, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; dca-dashboard)', Accept: 'application/json' } });
